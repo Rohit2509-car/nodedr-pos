@@ -15,15 +15,15 @@ const absDbPath = path.isAbsolute(rawUrl)
   ? rawUrl
   : path.resolve(__dirname, '../..', rawUrl);
 
-fs.mkdirSync(path.dirname(absDbPath), { recursive: true });
+function ensureSqliteSchema() {
+  fs.mkdirSync(path.dirname(absDbPath), { recursive: true });
+  const candidates = [
+    path.resolve(__dirname, '../../prisma/init.sql'),
+    path.join(process.cwd(), 'prisma/init.sql'),
+  ];
+  const initSqlPath = candidates.find((p) => fs.existsSync(p));
+  if (!initSqlPath) return;
 
-// Bootstrap schema tables on first run if database file has no User table
-const candidates = [
-  path.resolve(__dirname, '../../prisma/init.sql'),
-  path.join(process.cwd(), 'prisma/init.sql'),
-];
-const initSqlPath = candidates.find((p) => fs.existsSync(p));
-if (initSqlPath) {
   const bootDb = new Database(absDbPath);
   try {
     const hasUser = bootDb
@@ -38,23 +38,31 @@ if (initSqlPath) {
   }
 }
 
-const adapter = new PrismaBetterSqlite3({
-  url: `file:${absDbPath}`,
-});
+let prismaInstance = null;
 
-const prisma = new PrismaClient({ adapter });
+function getPrisma() {
+  if (!prismaInstance) {
+    ensureSqliteSchema();
+    const adapter = new PrismaBetterSqlite3({
+      url: `file:${absDbPath}`,
+    });
+    prismaInstance = new PrismaClient({ adapter });
+  }
+  return prismaInstance;
+}
 
 let initPromise = null;
 
 async function initDatabase() {
+  const client = getPrisma();
   if (initPromise) return initPromise;
   initPromise = (async () => {
-    await prisma.$queryRawUnsafe('PRAGMA journal_mode = WAL;');
-    await prisma.$executeRawUnsafe('PRAGMA synchronous = NORMAL;');
-    await prisma.$executeRawUnsafe('PRAGMA busy_timeout = 5000;');
-    await prisma.$executeRawUnsafe('PRAGMA temp_store = MEMORY;');
+    await client.$queryRawUnsafe('PRAGMA journal_mode = WAL;');
+    await client.$executeRawUnsafe('PRAGMA synchronous = NORMAL;');
+    await client.$executeRawUnsafe('PRAGMA busy_timeout = 5000;');
+    await client.$executeRawUnsafe('PRAGMA temp_store = MEMORY;');
 
-    await prisma.$executeRawUnsafe(`
+    await client.$executeRawUnsafe(`
       CREATE TRIGGER IF NOT EXISTS verifactu_no_delete
       BEFORE DELETE ON VerifactuRecord
       BEGIN
@@ -62,7 +70,7 @@ async function initDatabase() {
       END;
     `);
 
-    await prisma.$executeRawUnsafe(`
+    await client.$executeRawUnsafe(`
       CREATE TRIGGER IF NOT EXISTS verifactu_immutable_chain
       BEFORE UPDATE ON VerifactuRecord
       WHEN OLD.sequence != NEW.sequence
@@ -80,7 +88,17 @@ async function initDatabase() {
   return initPromise;
 }
 
-prisma.initDatabase = initDatabase;
-prisma.dbFilePath = absDbPath;
+const prismaProxy = new Proxy(
+  {},
+  {
+    get(_target, prop) {
+      if (prop === 'initDatabase') return initDatabase;
+      if (prop === 'dbFilePath') return absDbPath;
+      const client = getPrisma();
+      const value = client[prop];
+      return typeof value === 'function' ? value.bind(client) : value;
+    },
+  }
+);
 
-module.exports = prisma;
+module.exports = prismaProxy;
