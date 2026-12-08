@@ -1,0 +1,121 @@
+export type Lang = 'en' | 'es';
+export const LANGUAGE_COOKIE = 'nodedr_lang';
+
+const en = {
+  appName: 'NodeDR POS',
+  nav: {
+    dashboard: 'Dashboard',
+    pos: 'POS / Checkout',
+    orders: 'Orders',
+    inventory: 'Inventory',
+    purchasing: 'Purchasing',
+    customers: 'Customers',
+    sales: 'Sales',
+    warranty: 'Warranty',
+    reports: 'Reports',
+    team: 'Team',
+    branches: 'Branches',
+    settings: 'Settings',
+    more: 'More',
+  },
+  common: {
+    search: 'Search...',
+    searchShortcut: 'Search (Ctrl+K)',
+    save: 'Save',
+    cancel: 'Cancel',
+    delete: 'Delete',
+    edit: 'Edit',
+    add: 'Add',
+    close: 'Close',
+    loading: 'Loading...',
+    logout: 'Sign out',
+    online: 'Sync Online',
+    offline: 'Offline',
+    actions: 'Actions',
+    confirmPassword: 'Confirm Password',
+  },
+  auth: {
+    loginTitle: 'Sign in to NodeDR POS',
+    email: 'Email address',
+    password: 'Password',
+    signIn: 'Sign in',
+    onboardingTitle: 'Set up your store',
+  },
+  pos: {
+    checkout: 'Complete Sale',
+    clearCart: 'Clear Cart',
+    total: 'Total',
+    subtotal: 'Subtotal',
+    discount: 'Discount',
+    tax: 'Tax',
+    paid: 'Tendered',
+    change: 'Change',
+    due: 'Udhaar / Due',
+    cash: 'Cash',
+    upi: 'UPI QR',
+    card: 'Card Terminal',
+  },
+};
+
+const es: typeof en = {
+  appName: 'NodeDR POS',
+  nav: {
+    dashboard: 'Panel',
+    pos: 'TPV / Caja',
+    orders: 'Pedidos',
+    inventory: 'Inventario',
+    purchasing: 'Compras',
+    customers: 'Clientes',
+    sales: 'Ventas',
+    warranty: 'Garantías',
+    reports: 'Informes',
+    team: 'Equipo',
+    branches: 'Sucursales',
+    settings: 'Ajustes',
+    more: 'Más',
+  },
+  common: {
+    search: 'Buscar...',
+    searchShortcut: 'Buscar (Ctrl+K)',
+    save: 'Guardar',
+    cancel: 'Cancelar',
+    delete: 'Eliminar',
+    edit: 'Editar',
+    add: 'Añadir',
+    close: 'Cerrar',
+    loading: 'Cargando...',
+    logout: 'Cerrar sesión',
+    online: 'En línea',
+    offline: 'Sin conexión',
+    actions: 'Acciones',
+    confirmPassword: 'Confirmar contraseña',
+  },
+  auth: {
+    loginTitle: 'Iniciar sesión en NodeDR POS',
+    email: 'Correo electrónico',
+    password: 'Contraseña',
+    signIn: 'Entrar',
+    onboardingTitle: 'Configura tu tienda',
+  },
+  pos: {
+    checkout: 'Cobrar Venta',
+    clearCart: 'Vaciar Carrito',
+    total: 'Total',
+    subtotal: 'Subtotal',
+    discount: 'Descuento',
+    tax: 'Impuestos',
+    paid: 'Entregado',
+    change: 'Cambio',
+    due: 'Pendiente',
+    cash: 'Efectivo',
+    upi: 'QR UPI',
+    card: 'Terminal Tarjeta',
+  },
+};
+
+export const locales = { en, es };
+export type Dictionary = typeof en;
+
+export function getDictionary(lang: Lang): Dictionary {
+  return lang === 'es' ? es : en;
+}

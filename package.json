@@ -1,0 +1,15 @@
+{
+  "name": "nodedr-pos",
+  "version": "1.7.0",
+  "private": true,
+  "description": "NodeDR POS — Full-stack retail POS (Express + Prisma/SQLite + Next.js)",
+  "scripts": {
+    "dev": "node scripts/run-all.js dev",
+    "start": "node scripts/run-all.js start",
+    "build": "npm --prefix frontend run build",
+    "test": "npm --prefix backend test",
+    "install:all": "npm --prefix backend install && npm --prefix frontend install",
+    "prisma:generate": "npm --prefix backend run prisma:generate",
+    "prisma:push": "npm --prefix backend run prisma:push"
+  }
+}

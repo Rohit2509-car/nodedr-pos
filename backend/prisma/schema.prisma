@@ -1,0 +1,601 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  name               String
+  email              String    @unique
+  passwordHash       String
+  role               String    @default("cashier") // admin | cashier | franchisor
+  permissions        String    @default("{}") // JSON: { orders, purchasing, reports, discounts, returns, settings }
+  maxDiscountPercent Float     @default(100)
+  active             Boolean   @default(true)
+  tokenVersion       Int       @default(1)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  invoices           Invoice[]
+  returns            Return[]
+  shifts             Shift[]
+  shiftMovements     ShiftMovement[]
+  purchaseOrders     PurchaseOrder[]
+}
+
+model ShopSettings {
+  id                     Int      @id @default(1)
+  shopName               String   @default("NodeDR POS")
+  tagline                String   @default("")
+  phone                  String   @default("")
+  email                  String   @default("")
+  address                String   @default("")
+  city                   String   @default("")
+  state                  String   @default("")
+  pincode                String   @default("")
+  country                String   @default("IN")
+  gstin                  String   @default("")
+  taxId                  String   @default("")
+  taxMode                String   @default("GST") // GST | VAT | NONE
+  taxInclusive           Boolean  @default(true)
+  currency               String   @default("INR")
+  currencySymbol         String   @default("₹")
+  displayCurrency        String   @default("")
+  fxRates                String   @default("{}") // JSON map currency -> rate
+  fxUpdatedAt            DateTime?
+
+  // Loyalty & Credit
+  loyaltyEnabled         Boolean  @default(true)
+  loyaltyEarnPerAmount   Float    @default(100)
+  loyaltyPointsPerUnit   Float    @default(1)
+  loyaltyRedeemValue     Float    @default(1)
+
+  // Inventory & Hardware
+  serialTracking         Boolean  @default(false)
+  lowStockDefault        Float    @default(5)
+  paymentSound           Boolean  @default(true)
+  upiId                  String   @default("")
+  upiName                String   @default("")
+  receiptHeader          String   @default("")
+  receiptFooter          String   @default("Thank you for shopping with us!")
+  receiptWidthMm         Int      @default(80)
+  usbPrinterVendorId     String   @default("")
+  usbPrinterProductId    String   @default("")
+  signaturePath          String   @default("")
+  terminalProvider       String   @default("none") // none | stripe | square
+  terminalConfig         String   @default("{}")
+
+  // Email Reports & SMTP
+  smtpHost               String   @default("")
+  smtpPort               Int      @default(587)
+  smtpSecure             Boolean  @default(false)
+  smtpUser               String   @default("")
+  smtpPassEncrypted      String   @default("")
+  smtpFrom               String   @default("")
+  reportEmailTo          String   @default("")
+  reportSchedule         String   @default("off") // off | daily | weekly
+  reportLastSentAt       DateTime?
+
+  // Multi-Branch Sync
+  syncRole               String   @default("standalone") // standalone | hub | branch
+  branchCode             String   @default("")
+  branchName             String   @default("")
+  hubUrl                 String   @default("")
+  hubTokenEncrypted      String   @default("")
+  lastSyncAt             DateTime?
+
+  // Spain VERI*FACTU
+  verifactuEnabled       Boolean  @default(false)
+  verifactuEnv           String   @default("sandbox") // sandbox | production
+  verifactuNif           String   @default("")
+  verifactuSoftwareName  String   @default("NodeDR POS")
+  verifactuSoftwareId    String   @default("ND")
+  verifactuVersion       String   @default("1.7.0")
+  verifactuEndpoint      String   @default("")
+
+  onboarded              Boolean  @default(false)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+}
+
+model Product {
+  id             String   @id @default(cuid())
+  name           String
+  barcode        String   @unique
+  sku            String?  @unique
+  category       String   @default("General")
+  unit           String   @default("PCS") // UQC e.g. PCS, KGS, GMS, LTR
+  purchasePrice  Float    @default(0)
+  sellingPrice   Float
+  taxRate        Float    @default(0)
+  discountType   String   @default("NONE") // NONE | PERCENT | AMOUNT
+  discountValue  Float    @default(0)
+  stock          Float    @default(0)
+  reorderPoint   Float    @default(5)
+  trackSerial    Boolean  @default(false)
+  warrantyMonths Int      @default(0)
+  hsnCode        String   @default("")
+  imagePath      String   @default("")
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  serialUnits        SerialUnit[]
+  invoiceItems       InvoiceItem[]
+  returnItems        ReturnItem[]
+  purchaseOrderItems PurchaseOrderItem[]
+  orderItems         OrderItem[]
+}
+
+model SerialUnit {
+  id                String    @id @default(cuid())
+  serial            String    @unique
+  productId         String
+  invoiceId         String?
+  invoiceItemId     String?
+  customerId        String?
+  status            String    @default("SOLD") // SOLD | RETURNED
+  soldAt            DateTime  @default(now())
+  warrantyMonths    Int       @default(0)
+  warrantyExpiresAt DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  product           Product       @relation(fields: [productId], references: [id])
+  invoice           Invoice?      @relation(fields: [invoiceId], references: [id])
+  customer          Customer?     @relation(fields: [customerId], references: [id])
+  events            SerialEvent[]
+}
+
+model SerialEvent {
+  id           String   @id @default(cuid())
+  serialUnitId String
+  type         String   // SOLD | RETURNED | CLAIM | NOTE
+  notes        String   @default("")
+  createdBy    String   @default("")
+  createdAt    DateTime @default(now())
+
+  serialUnit   SerialUnit @relation(fields: [serialUnitId], references: [id], onDelete: Cascade)
+}
+
+model Customer {
+  id            String   @id @default(cuid())
+  name          String
+  phone         String   @unique
+  email         String   @default("")
+  address       String   @default("")
+  gstin         String   @default("")
+  loyaltyPoints Float    @default(0)
+  totalSpent    Float    @default(0)
+  totalDue      Float    @default(0)
+  creditBalance Float    @default(0)
+  cardUid       String?  @unique
+  portalToken   String   @unique @default(cuid())
+  notes         String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  invoices      Invoice[]
+  duePayments   CustomerDuePayment[]
+  serialUnits   SerialUnit[]
+  orders        Order[]
+}
+
+model CustomerDuePayment {
+  id         String   @id @default(cuid())
+  customerId String
+  amount     Float
+  method     String   @default("CASH") // CASH | UPI | CARD | CREDIT
+  invoiceId  String?
+  note       String   @default("")
+  recordedBy String   @default("")
+  createdAt  DateTime @default(now())
+
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+}
+
+model Invoice {
+  id                String   @id @default(cuid())
+  invoiceNumber     String   @unique
+  customerId        String?
+  userId            String?
+  shiftId           String?
+  subtotal          Float
+  discountType      String   @default("NONE")
+  discountValue     Float    @default(0)
+  discountAmount    Float    @default(0)
+  taxAmount         Float    @default(0)
+  total             Float
+  returnNetAmount   Float    @default(0)
+  loyaltyUsed       Float    @default(0)
+  loyaltyDiscount   Float    @default(0)
+  loyaltyEarned     Float    @default(0)
+  creditUsed        Float    @default(0)
+  dueCleared        Float    @default(0)
+  netPayable        Float
+  paidAmount        Float
+  dueAmount         Float    @default(0)
+  changeAmount      Float    @default(0)
+  paymentMethod     String   @default("CASH") // CASH | UPI | CARD | MIXED
+  terminalPaymentId String?
+  status            String   @default("PAID") // PAID | PARTIAL | DUE | REFUNDED
+  currency          String   @default("INR")
+  fxRate            Float    @default(1)
+  externalRef       String?
+  apiKeyId          String?
+  publicToken       String   @unique @default(cuid())
+  notes             String   @default("")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  customer          Customer?        @relation(fields: [customerId], references: [id])
+  user              User?            @relation(fields: [userId], references: [id])
+  shift             Shift?           @relation(fields: [shiftId], references: [id])
+  apiKey            ApiKey?          @relation(fields: [apiKeyId], references: [id])
+  items             InvoiceItem[]
+  returns           Return[]         @relation("OriginalInvoice")
+  nettedReturns     Return[]         @relation("NettedInvoice")
+  serialUnits       SerialUnit[]
+  verifactuRecord   VerifactuRecord?
+  orders            Order[]
+
+  @@unique([apiKeyId, externalRef])
+}
+
+model InvoiceItem {
+  id             String   @id @default(cuid())
+  invoiceId      String
+  productId      String
+  name           String
+  barcode        String
+  sku            String?
+  unit           String   @default("PCS")
+  quantity       Float
+  purchasePrice  Float    @default(0)
+  unitPrice      Float
+  discountType   String   @default("NONE")
+  discountValue  Float    @default(0)
+  discountAmount Float    @default(0)
+  taxRate        Float    @default(0)
+  taxAmount      Float    @default(0)
+  lineTotal      Float
+  hsnCode        String   @default("")
+  serials        String   @default("[]") // JSON array
+
+  invoice        Invoice      @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  product        Product      @relation(fields: [productId], references: [id])
+  returnItems    ReturnItem[]
+}
+
+model Return {
+  id              String   @id @default(cuid())
+  invoiceId       String
+  userId          String?
+  totalRefund     Float
+  refundMethod    String   @default("CASH") // CASH | CREDIT | NETTED
+  creditIssued    Float    @default(0)
+  reason          String   @default("")
+  nettedInvoiceId String?
+  createdAt       DateTime @default(now())
+
+  invoice         Invoice      @relation("OriginalInvoice", fields: [invoiceId], references: [id])
+  nettedInvoice   Invoice?     @relation("NettedInvoice", fields: [nettedInvoiceId], references: [id])
+  user            User?        @relation(fields: [userId], references: [id])
+  items           ReturnItem[]
+}
+
+model ReturnItem {
+  id            String  @id @default(cuid())
+  returnId      String
+  invoiceItemId String
+  productId     String
+  quantity      Float
+  unitPrice     Float
+  taxAmount     Float   @default(0)
+  lineTotal     Float
+  restock       Boolean @default(true)
+  serials       String  @default("[]")
+
+  returnRecord  Return      @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  invoiceItem   InvoiceItem @relation(fields: [invoiceItemId], references: [id])
+  product       Product     @relation(fields: [productId], references: [id])
+}
+
+model Shift {
+  id           String    @id @default(cuid())
+  userId       String
+  openingFloat Float     @default(0)
+  closingFloat Float?
+  expectedCash Float?
+  variance     Float?
+  status       String    @default("OPEN") // OPEN | CLOSED
+  notes        String    @default("")
+  openedAt     DateTime  @default(now())
+  closedAt     DateTime?
+
+  user         User            @relation(fields: [userId], references: [id])
+  movements    ShiftMovement[]
+  invoices     Invoice[]
+}
+
+model ShiftMovement {
+  id        String   @id @default(cuid())
+  shiftId   String
+  userId    String?
+  type      String   // IN | OUT
+  amount    Float
+  reason    String   @default("")
+  createdAt DateTime @default(now())
+
+  shift     Shift @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  user      User? @relation(fields: [userId], references: [id])
+}
+
+model Supplier {
+  id           String   @id @default(cuid())
+  name         String
+  contactName  String   @default("")
+  phone        String   @default("")
+  email        String   @default("")
+  gstin        String   @default("")
+  address      String   @default("")
+  paymentTerms String   @default("")
+  notes        String   @default("")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  purchaseOrders PurchaseOrder[]
+}
+
+model PurchaseOrder {
+  id         String    @id @default(cuid())
+  poNumber   String    @unique
+  supplierId String
+  userId     String?
+  status     String    @default("DRAFT") // DRAFT | SENT | RECEIVED | CANCELLED
+  subtotal   Float     @default(0)
+  taxAmount  Float     @default(0)
+  total      Float     @default(0)
+  expectedAt DateTime?
+  receivedAt DateTime?
+  notes      String    @default("")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  supplier   Supplier            @relation(fields: [supplierId], references: [id])
+  user       User?               @relation(fields: [userId], references: [id])
+  items      PurchaseOrderItem[]
+}
+
+model PurchaseOrderItem {
+  id              String @id @default(cuid())
+  purchaseOrderId String
+  productId       String
+  quantity        Float
+  receivedQty     Float  @default(0)
+  unitCost        Float
+  taxRate         Float  @default(0)
+  lineTotal       Float
+
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  product         Product       @relation(fields: [productId], references: [id])
+}
+
+model Announcement {
+  id        String    @id @default(cuid())
+  title     String
+  body      String
+  active    Boolean   @default(true)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Order {
+  id            String   @id @default(cuid())
+  orderNumber   String   @unique
+  pickupCode    String   @unique
+  source        String   @default("ONLINE") // ONLINE | WOOCOMMERCE | SHOPIFY | API | MCP
+  externalRef   String?
+  apiKeyId      String?
+  status        String   @default("NEW") // NEW | PACKING | READY | COLLECTED | CANCELLED
+  customerId    String?
+  customerName  String
+  customerPhone String   @default("")
+  customerEmail String   @default("")
+  subtotal      Float    @default(0)
+  taxAmount     Float    @default(0)
+  total         Float    @default(0)
+  paid          Boolean  @default(false)
+  invoiceId     String?
+  notes         String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  customer      Customer?   @relation(fields: [customerId], references: [id])
+  invoice       Invoice?    @relation(fields: [invoiceId], references: [id])
+  apiKey        ApiKey?     @relation(fields: [apiKeyId], references: [id])
+  items         OrderItem[]
+
+  @@unique([apiKeyId, externalRef])
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  productId String?
+  name      String
+  sku       String?
+  barcode   String  @default("")
+  quantity  Float
+  unitPrice Float
+  taxRate   Float   @default(0)
+  lineTotal Float
+
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product? @relation(fields: [productId], references: [id])
+}
+
+model Integration {
+  id               String    @id @default(cuid())
+  provider         String    @unique // woocommerce | shopify | stripe | square
+  enabled          Boolean   @default(false)
+  configJson       String    @default("{}")
+  encryptedSecrets String    @default("")
+  lastSyncAt       DateTime?
+  lastStatus       String    @default("")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+model ApiKey {
+  id                     String    @id @default(cuid())
+  name                   String
+  prefix                 String
+  keyHash                String    @unique
+  scopes                 String    @default("[]") // JSON array
+  webhookUrl             String    @default("")
+  webhookSecretEncrypted String    @default("")
+  active                 Boolean   @default(true)
+  lastUsedAt             DateTime?
+  createdBy              String    @default("")
+  createdAt              DateTime  @default(now())
+
+  invoices               Invoice[]
+  orders                 Order[]
+}
+
+model Branch {
+  id            String   @id @default(cuid())
+  code          String   @unique
+  name          String
+  location      String   @default("")
+  syncTokenHash String   @default("")
+  active        Boolean  @default(true)
+  lastSeenAt    DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  stocks           BranchStock[]
+  days             BranchDay[]
+  outgoingTransfers Transfer[]       @relation("FromBranch")
+  incomingTransfers Transfer[]       @relation("ToBranch")
+  appliedTransfers AppliedTransfer[]
+}
+
+model BranchStock {
+  id        String   @id @default(cuid())
+  branchId  String
+  barcode   String
+  sku       String?
+  name      String
+  stock     Float    @default(0)
+  updatedAt DateTime @updatedAt
+
+  branch    Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, barcode])
+}
+
+model BranchDay {
+  id           String   @id @default(cuid())
+  branchId     String
+  date         String   // YYYY-MM-DD
+  revenue      Float    @default(0)
+  invoiceCount Int      @default(0)
+  taxTotal     Float    @default(0)
+  updatedAt    DateTime @updatedAt
+
+  branch       Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, date])
+}
+
+model Transfer {
+  id             String   @id @default(cuid())
+  transferNumber String   @unique
+  fromBranchId   String
+  toBranchId     String
+  status         String   @default("PENDING") // PENDING | IN_TRANSIT | COMPLETED | CANCELLED
+  notes          String   @default("")
+  createdBy      String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  fromBranch     Branch         @relation("FromBranch", fields: [fromBranchId], references: [id])
+  toBranch       Branch         @relation("ToBranch", fields: [toBranchId], references: [id])
+  items          TransferItem[]
+}
+
+model TransferItem {
+  id         String  @id @default(cuid())
+  transferId String
+  barcode    String
+  sku        String?
+  name       String
+  quantity   Float
+
+  transfer   Transfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+}
+
+model AppliedTransfer {
+  id         String   @id @default(cuid())
+  transferId String
+  branchId   String
+  appliedAt  DateTime @default(now())
+
+  branch     Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([transferId, branchId])
+}
+
+model TaxCode {
+  id          String @id @default(cuid())
+  code        String @unique
+  type        String @default("HSN") // HSN | SAC
+  description String
+  gstRate     Float  @default(0)
+}
+
+model PinCode {
+  id       String @id @default(cuid())
+  pincode  String @unique
+  city     String
+  district String @default("")
+  state    String
+  country  String @default("IN")
+}
+
+model IfscCode {
+  id     String @id @default(cuid())
+  ifsc   String @unique
+  bank   String
+  branch String
+  city   String @default("")
+  state  String @default("")
+}
+
+model VerifactuRecord {
+  id            String    @id @default(cuid())
+  sequence      Int       @unique
+  invoiceId     String    @unique
+  invoiceNumber String
+  issueDate     DateTime
+  totalAmount   Float
+  taxAmount     Float
+  hash          String
+  prevHash      String
+  qrUrl         String
+  status        String    @default("PENDING") // PENDING | SUBMITTED | ACCEPTED | REJECTED
+  aeatResponse  String    @default("")
+  attempts      Int       @default(0)
+  lastError     String    @default("")
+  submittedAt   DateTime?
+  createdAt     DateTime  @default(now())
+
+  invoice       Invoice   @relation(fields: [invoiceId], references: [id])
+}
