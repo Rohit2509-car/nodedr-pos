@@ -53,7 +53,9 @@ app.use(helmet({ contentSecurityPolicy: false }));
 app.use(compression());
 
 // 4. CORS (supports comma-separated FRONTEND_ORIGIN values)
-const allowedOrigins = (process.env.FRONTEND_ORIGIN || 'http://localhost:3000')
+const allowedOrigins = (
+  process.env.FRONTEND_ORIGIN || 'http://localhost:3000,https://nodedr-pos.vercel.app'
+)
   .split(',')
   .map((o) => o.trim())
   .filter(Boolean);
@@ -105,7 +107,16 @@ app.use((req, res, next) => {
   next();
 });
 
-// Health endpoint
+// Root & Health endpoints
+app.get('/', (req, res) => {
+  res.json({
+    ok: true,
+    service: 'NodeDR POS Backend',
+    version: '1.7.0',
+    health: '/api/health',
+  });
+});
+
 app.get('/api/health', async (req, res) => {
   try {
     await prisma.$queryRawUnsafe('SELECT 1');
