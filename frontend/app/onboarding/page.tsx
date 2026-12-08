@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Store, UserPlus, ArrowRight } from 'lucide-react';
 import { api, describeApiError } from '@/lib/api';
-import { useAuthStatus } from '@/hooks/useAuth';
 import { queryKeys } from '@/lib/queryKeys';
 import { REGIONS } from '@/lib/region';
 import { Card } from '@/components/ui/Card';
@@ -18,7 +17,6 @@ export default function OnboardingPage() {
   const router = useRouter();
   const qc = useQueryClient();
   const { toast } = useToast();
-  const statusQuery = useAuthStatus();
   const [step, setStep] = useState<Step>('account');
   const [loading, setLoading] = useState(false);
 
@@ -91,12 +89,6 @@ export default function OnboardingPage() {
           </div>
         </div>
 
-        {statusQuery.isError && (
-          <div className="rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-xs text-danger">
-            {describeApiError(statusQuery.error)}
-          </div>
-        )}
-
         {/* Step Pills */}
         <div className="grid grid-cols-3 gap-2 text-xs font-semibold">
           {(['account', 'company', 'done'] as Step[]).map((s, idx) => (
@@ -119,9 +111,9 @@ export default function OnboardingPage() {
               <UserPlus className="h-4 w-4 text-brand" />
               <span>Create Store Owner Account</span>
             </div>
-            <Input label="Full Name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Alex Sharma" />
-            <Input label="Email Address" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="owner@store.com" />
-            <Input label="Password (min 6 chars)" type="password" autoComplete="new-password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
+            <Input label="Full Name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Alex Sharma" />
+            <Input label="Email Address" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="owner@store.com" />
+            <Input label="Password (min 6 chars)" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'Creating account...' : 'Continue to Store Details'}
               <ArrowRight className="h-4 w-4" />

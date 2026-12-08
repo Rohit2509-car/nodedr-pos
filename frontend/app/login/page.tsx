@@ -55,7 +55,6 @@ export default function LoginPage() {
           <Input
             label={t.auth.email}
             type="email"
-            autoComplete="email"
             required
             autoFocus
             value={email}
@@ -65,7 +64,6 @@ export default function LoginPage() {
           <Input
             label={t.auth.password}
             type="password"
-            autoComplete="current-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
