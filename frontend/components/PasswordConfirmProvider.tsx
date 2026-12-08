@@ -56,6 +56,7 @@ export function PasswordConfirmProvider({ children }: { children: React.ReactNod
           <Input
             label="Your Account Password"
             type="password"
+            autoComplete="current-password"
             autoFocus
             value={password}
             onChange={(e) => setPassword(e.target.value)}
