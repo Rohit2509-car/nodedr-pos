@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "buildCommand": "npx prisma generate",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "{prisma/init.sql,prisma/schema.prisma,prisma.config.ts,node_modules/better-sqlite3/**,node_modules/.prisma/**,node_modules/@prisma/**}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/index.js"
+    }
+  ]
+}

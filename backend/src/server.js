@@ -105,7 +105,16 @@ app.use((req, res, next) => {
   next();
 });
 
-// Health endpoint
+// Root & Health endpoints
+app.get('/', (req, res) => {
+  res.json({
+    ok: true,
+    service: 'NodeDR POS Backend',
+    version: '1.7.0',
+    health: '/api/health',
+  });
+});
+
 app.get('/api/health', async (req, res) => {
   try {
     await prisma.$queryRawUnsafe('SELECT 1');
