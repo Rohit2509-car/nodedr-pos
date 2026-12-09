@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { LogIn } from 'lucide-react';
 import { api, describeApiError } from '@/lib/api';
 import { queryKeys } from '@/lib/queryKeys';
+import type { ShopSettings, User } from '@/lib/types';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -25,11 +26,12 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await api<{ user: { role: string } }>('/auth/login', {
+      const res = await api<{ user: User; shop: Partial<ShopSettings> | null }>('/auth/login', {
         method: 'POST',
         body: { email, password },
       });
-      await qc.invalidateQueries({ queryKey: queryKeys.authMe });
+      qc.setQueryData(queryKeys.authMe, { user: res.user, shop: res.shop });
+      await qc.refetchQueries({ queryKey: queryKeys.authMe });
       router.replace(res.user.role === 'franchisor' ? '/branches' : '/dashboard');
     } catch (err) {
       toast(describeApiError(err), 'error');

@@ -66,8 +66,8 @@ export default function OnboardingPage() {
           onboarded: true,
         },
       });
-      await qc.invalidateQueries({ queryKey: queryKeys.authStatus });
-      await qc.invalidateQueries({ queryKey: queryKeys.authMe });
+      await qc.refetchQueries({ queryKey: queryKeys.authStatus });
+      await qc.refetchQueries({ queryKey: queryKeys.authMe });
       setStep('done');
     } catch (err) {
       toast(describeApiError(err), 'error');

@@ -23,8 +23,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (skipAll) return;
-    if (statusQuery.isLoading) return;
-    const onboarded = statusQuery.data?.onboarded === true;
+    if (statusQuery.isLoading || statusQuery.isFetching) return;
+    if (statusQuery.isError || !statusQuery.data) return;
+
+    const onboarded = statusQuery.data.onboarded === true;
 
     if (!onboarded) {
       if (pathname !== '/onboarding' && pathname !== '/') {
@@ -38,10 +40,27 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    if (!publicRoute && meQuery.isError) {
+    if (pathname === '/login' && meQuery.user) {
+      router.replace(meQuery.user.role === 'franchisor' ? '/branches' : '/dashboard');
+      return;
+    }
+
+    if (!publicRoute && meQuery.isError && !meQuery.isFetching) {
       router.replace('/login');
     }
-  }, [skipAll, statusQuery.isLoading, statusQuery.data, meQuery.isError, pathname, publicRoute, router]);
+  }, [
+    skipAll,
+    statusQuery.isLoading,
+    statusQuery.isFetching,
+    statusQuery.isError,
+    statusQuery.data,
+    meQuery.user,
+    meQuery.isError,
+    meQuery.isFetching,
+    pathname,
+    publicRoute,
+    router,
+  ]);
 
   if (!skipAll && !publicRoute && (statusQuery.isLoading || meQuery.isLoading || !meQuery.user)) {
     return (

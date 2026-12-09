@@ -128,7 +128,20 @@ router.post('/login', loginIpLimiter, loginEmailLimiter, async (req, res, next) 
 
     const token = signSessionToken(user);
     setSessionCookie(res, token);
-    res.json({ user: serializeUser(user) });
+    const shop = await prisma.shopSettings.findUnique({ where: { id: 1 } });
+    res.json({
+      user: serializeUser(user),
+      shop: shop
+        ? {
+            shopName: shop.shopName,
+            currency: shop.currency,
+            currencySymbol: shop.currencySymbol,
+            serialTracking: shop.serialTracking,
+            syncRole: shop.syncRole,
+            onboarded: shop.onboarded,
+          }
+        : null,
+    });
   } catch (err) {
     next(err);
   }
