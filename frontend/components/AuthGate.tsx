@@ -2,6 +2,7 @@
 import React, { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth, useAuthStatus } from '@/hooks/useAuth';
+import { describeApiError } from '@/lib/api';
 
 const PUBLIC_PATHS = ['/', '/login', '/onboarding', '/display'];
 
@@ -73,5 +74,14 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      {statusQuery.isError && !skipAll && (
+        <div className="bg-danger text-white px-4 py-2 text-center text-xs font-medium">
+          {describeApiError(statusQuery.error)}
+        </div>
+      )}
+      {children}
+    </>
+  );
 }

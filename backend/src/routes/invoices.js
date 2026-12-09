@@ -54,6 +54,14 @@ router.get('/summary', requireAuth, async (req, res, next) => {
   }
 });
 
+function localDateKey(date) {
+  const d = new Date(date);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 router.get('/analytics', requireAuth, async (req, res, next) => {
   try {
     const days = Math.min(90, Math.max(7, Number(req.query.days) || 14));
@@ -71,7 +79,7 @@ router.get('/analytics', requireAuth, async (req, res, next) => {
     for (let i = 0; i < days; i++) {
       const d = new Date(since);
       d.setDate(since.getDate() + i);
-      const key = d.toISOString().slice(0, 10);
+      const key = localDateKey(d);
       dailyMap.set(key, { date: key, revenue: 0, tax: 0, count: 0 });
     }
 
@@ -79,7 +87,7 @@ router.get('/analytics', requireAuth, async (req, res, next) => {
     const productStats = new Map();
 
     for (const inv of invoices) {
-      const key = inv.createdAt.toISOString().slice(0, 10);
+      const key = localDateKey(inv.createdAt);
       if (dailyMap.has(key)) {
         const bucket = dailyMap.get(key);
         bucket.revenue = round2(bucket.revenue + inv.total);

@@ -52,10 +52,20 @@ app.use(helmet({ contentSecurityPolicy: false }));
 // 3. Compression
 app.use(compression());
 
-// 4. CORS
+// 4. CORS (supports comma-separated origins in FRONTEND_ORIGIN)
+const allowedOrigins = (process.env.FRONTEND_ORIGIN || 'http://localhost:3000')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
 app.use(
   cors({
-    origin: process.env.FRONTEND_ORIGIN || 'http://localhost:3000',
+    origin: (origin, cb) => {
+      if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+        return cb(null, true);
+      }
+      return cb(null, false);
+    },
     credentials: true,
   })
 );

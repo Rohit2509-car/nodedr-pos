@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: nodedr-pos-backend
+    runtime: docker
+    dockerfilePath: backend/Dockerfile
+    dockerContext: backend
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: nodedr-pos-data
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        value: file:/app/data/pos.db
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: FRONTEND_ORIGIN
+        value: https://nodedr-pos.vercel.app
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MASTER_KEY
+        generateValue: true

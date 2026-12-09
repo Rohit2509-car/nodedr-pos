@@ -142,7 +142,9 @@ export default function ReportsPage() {
             <div key={d.date} className="flex-1 min-w-[16px] flex flex-col items-center gap-1">
               <div className="w-full h-32 flex items-end justify-center">
                 <div
-                  className="w-full max-w-[24px] rounded-t bg-brand/85"
+                  className={`w-full max-w-[24px] rounded-t ${
+                    d.revenue > 0 ? 'bg-brand opacity-90 hover:opacity-100' : 'bg-border'
+                  }`}
                   style={{ height: `${Math.max(4, (d.revenue / maxRev) * 100)}%` }}
                   title={`${d.date}: ${formatMoney(d.revenue, sym)}`}
                 />

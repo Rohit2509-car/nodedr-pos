@@ -15,23 +15,39 @@ export function SalesCharts({
   symbol?: string;
 }) {
   const maxRev = Math.max(1, ...daily.map((d) => d.revenue));
+  const total14d = daily.reduce((s, d) => s + d.revenue, 0);
   const totalPay = Math.max(1, paymentMix.reduce((s, p) => s + p.total, 0));
 
   return (
     <div className="grid lg:grid-cols-3 gap-5">
       <Card className="lg:col-span-2 space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold">14-Day Revenue Trend</h3>
-          <span className="text-xs text-foreground-muted">Daily gross sales</span>
+          <div>
+            <h3 className="text-sm font-semibold">14-Day Revenue Trend</h3>
+            <p className="text-xs text-foreground-muted">
+              14-day total: <strong className="text-foreground tabular">{formatMoney(total14d, symbol)}</strong>
+            </p>
+          </div>
+          <span className="text-xs text-foreground-muted">
+            Peak: <span className="tabular font-semibold">{formatMoney(daily.some((d) => d.revenue > 0) ? maxRev : 0, symbol)}</span>
+          </span>
         </div>
         <div className="h-48 flex items-end gap-1.5 pt-4">
           {daily.map((d) => {
-            const pct = Math.max(4, Math.round((d.revenue / maxRev) * 100));
+            const hasSales = d.revenue > 0;
+            const pct = hasSales ? Math.max(10, Math.round((d.revenue / maxRev) * 100)) : 4;
             return (
               <div key={d.date} className="flex-1 flex flex-col items-center gap-1.5 group">
-                <div className="relative w-full flex items-end justify-center h-36">
+                <div className="relative w-full flex flex-col items-center justify-end h-36">
+                  {hasSales && (
+                    <span className="mb-1 text-[10px] font-semibold tabular text-brand">
+                      {formatMoney(d.revenue, symbol).replace(/\.00$/, '')}
+                    </span>
+                  )}
                   <div
-                    className="w-full max-w-[28px] rounded-t-md bg-brand/85 group-hover:bg-brand transition-all"
+                    className={`w-full max-w-[28px] rounded-t-md transition-all ${
+                      hasSales ? 'bg-brand opacity-90 group-hover:opacity-100' : 'bg-border'
+                    }`}
                     style={{ height: `${pct}%` }}
                     title={`${d.date}: ${formatMoney(d.revenue, symbol)} (${d.count} bills)`}
                   />
@@ -74,12 +90,16 @@ export function SalesCharts({
           <p className="text-xs font-semibold text-foreground-muted uppercase tracking-wider">
             Top Products
           </p>
-          {topProducts.slice(0, 4).map((tp) => (
-            <div key={tp.name} className="flex justify-between text-xs">
-              <span className="truncate pr-2">{tp.name}</span>
-              <span className="tabular font-semibold shrink-0">{formatMoney(tp.revenue, symbol)}</span>
-            </div>
-          ))}
+          {topProducts.length === 0 ? (
+            <p className="text-xs text-foreground-muted">No items sold yet.</p>
+          ) : (
+            topProducts.slice(0, 4).map((tp) => (
+              <div key={tp.name} className="flex justify-between text-xs">
+                <span className="truncate pr-2">{tp.name}</span>
+                <span className="tabular font-semibold shrink-0">{formatMoney(tp.revenue, symbol)}</span>
+              </div>
+            ))
+          )}
         </div>
       </Card>
     </div>

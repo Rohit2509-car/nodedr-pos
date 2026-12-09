@@ -9,33 +9,38 @@ import {
   ArrowRight,
   ShoppingCart,
   Package,
+  Receipt,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { useInvoiceAnalytics, useInvoiceSummary } from '@/hooks/useInvoices';
+import { useInvoiceAnalytics, useInvoices, useInvoiceSummary } from '@/hooks/useInvoices';
 import { useDueSummary } from '@/hooks/useCustomers';
-import { formatMoney } from '@/lib/format';
+import { formatDateTime, formatMoney } from '@/lib/format';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
 import { SalesCharts } from '@/components/SalesCharts';
 
 export default function DashboardPage() {
   const { shop } = useAuth();
   const summary = useInvoiceSummary();
   const analytics = useInvoiceAnalytics(14);
+  const invoicesQuery = useInvoices('');
   const dueSummary = useDueSummary();
   const sym = shop?.currencySymbol || '₹';
+
+  const recentInvoices = (invoicesQuery.data?.invoices || []).slice(0, 6);
 
   const kpis = [
     {
       label: "Today's Revenue",
       value: formatMoney(summary.data?.todayRevenue ?? 0, sym),
-      sub: `${summary.data?.todayOrders ?? 0} invoices today`,
+      sub: `${summary.data?.todayOrders ?? 0} today • ${summary.data?.totalInvoices ?? 0} total bills`,
       icon: IndianRupee,
     },
     {
       label: "Today's Gross Profit",
       value: formatMoney(summary.data?.todayProfit ?? 0, sym),
-      sub: `Month: ${formatMoney(summary.data?.monthRevenue ?? 0, sym)}`,
+      sub: `Month: ${formatMoney(summary.data?.monthRevenue ?? 0, sym)} (${summary.data?.monthOrders ?? 0} bills)`,
       icon: TrendingUp,
     },
     {
@@ -102,6 +107,51 @@ export default function DashboardPage() {
         topProducts={analytics.data?.topProducts || []}
         symbol={sym}
       />
+
+      <Card className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Receipt className="h-4 w-4 text-brand" />
+            <h2 className="text-sm font-semibold">Recent Invoices</h2>
+          </div>
+          <Link href="/sales" className="text-xs font-semibold text-brand hover:underline">
+            View all sales →
+          </Link>
+        </div>
+
+        {recentInvoices.length === 0 ? (
+          <p className="py-4 text-xs text-foreground-muted">No invoices recorded yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs text-foreground-muted">
+                  <th className="py-2 pr-4">Invoice #</th>
+                  <th className="py-2 pr-4">Date</th>
+                  <th className="py-2 pr-4">Customer</th>
+                  <th className="py-2 pr-4">Method</th>
+                  <th className="py-2 pr-4">Status</th>
+                  <th className="py-2 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border-subtle">
+                {recentInvoices.map((inv) => (
+                  <tr key={inv.id} className="hover:bg-surface-muted/50">
+                    <td className="py-2.5 pr-4 font-mono text-xs font-semibold">{inv.invoiceNumber}</td>
+                    <td className="py-2.5 pr-4 text-xs text-foreground-muted">{formatDateTime(inv.createdAt)}</td>
+                    <td className="py-2.5 pr-4 text-xs">{inv.customer?.name || 'Walk-in'}</td>
+                    <td className="py-2.5 pr-4 text-xs">{inv.paymentMethod}</td>
+                    <td className="py-2.5 pr-4">
+                      <Badge tone={inv.status === 'PAID' ? 'success' : 'warning'}>{inv.status}</Badge>
+                    </td>
+                    <td className="py-2.5 text-right font-bold tabular">{formatMoney(inv.total, sym)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
     </div>
   );
 }
